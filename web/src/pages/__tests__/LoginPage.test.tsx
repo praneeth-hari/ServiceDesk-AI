@@ -242,7 +242,51 @@ describe('LoginPage', () => {
 
     expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
     expect(screen.queryByText(/or try a demo account/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Demo accounts work on local installs only')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create an account/i })).toBeInTheDocument();
+  });
+
+  it('sign up registers, signs in and navigates', async () => {
+    const user = userEvent.setup();
+    const json = (body: unknown, status = 200) =>
+      Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    const profile = { id: 9, email: 'new@example.com', full_name: 'New Person', role: 'requester' };
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/auth/register')) return json(profile, 201);
+      if (url.includes('/auth/login')) return json({ access_token: 'new-token', token_type: 'bearer' });
+      if (url.includes('/users/me')) return json(profile);
+      return json({ enabled: false, accounts: [] });
+    });
+    globalThis.fetch = fetchMock;
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/tickets" element={<div>Tickets Dashboard Screen</div>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: /create an account/i }));
+    await user.type(screen.getByLabelText(/full name/i), 'New Person');
+    await user.type(screen.getByLabelText(/email/i), 'new@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'a-test-passphrase');
+    await user.click(screen.getByRole('button', { name: /^create account$/i }));
+
+    expect(await screen.findByText('Tickets Dashboard Screen')).toBeInTheDocument();
+    const registerCall = fetchMock.mock.calls.find(([url]) => url.includes('/auth/register'));
+    expect(JSON.parse(registerCall![1].body)).toEqual({
+      full_name: 'New Person',
+      email: 'new@example.com',
+      password: 'a-test-passphrase',
+    });
   });
 
   it('demo section shown when enabled with demo cards', async () => {

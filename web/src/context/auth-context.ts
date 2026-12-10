@@ -8,6 +8,7 @@ export interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   demoLogin?: (role: 'requester' | 'agent' | 'admin') => Promise<void>;
+  register?: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 

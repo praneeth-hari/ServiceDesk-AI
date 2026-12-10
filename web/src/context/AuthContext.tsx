@@ -103,6 +103,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(profile);
   };
 
+  // Public sign-up always creates a requester; the server decides the role.
+  const register = async (fullName: string, email: string, password: string) => {
+    await apiFetch<User>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ full_name: fullName, email, password }),
+      skipAuth: true,
+    });
+    await login(email, password);
+  };
+
   const demoLogin = async (role: 'requester' | 'agent' | 'admin') => {
     const tokenData = await apiFetch<TokenResponse>('/auth/demo-login', {
       method: 'POST',
@@ -127,6 +137,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         demoLogin,
+        register,
         logout,
       }}
     >

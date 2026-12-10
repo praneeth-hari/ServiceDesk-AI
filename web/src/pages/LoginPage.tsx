@@ -7,6 +7,8 @@ import type { DemoAccountsResponse, RateLimitErrorData } from '../api/types';
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -18,7 +20,7 @@ export const LoginPage: React.FC = () => {
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
 
-  const { login, demoLogin } = useAuth();
+  const { login, demoLogin, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -74,10 +76,20 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
+      if (isSignUp && register) {
+        await register(fullName.trim(), email, password);
+      } else {
+        await login(email, password);
+      }
       navigate(from, { replace: true });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 429) {
+      if (err instanceof ApiError && err.status === 429 && isSignUp) {
+        setError('Too many new accounts from this network. Please try again later.');
+      } else if (err instanceof ApiError && err.status === 409) {
+        setError('That email already has an account. Sign in instead.');
+      } else if (err instanceof ApiError && err.status === 422) {
+        setError('Check your details: a valid email and a password of 8 to 72 characters.');
+      } else if (err instanceof ApiError && err.status === 429) {
         const data = err.data as RateLimitErrorData | undefined;
         const retrySec = data?.retry_after_seconds ?? 300;
         setRetryAfter(retrySec);
@@ -216,7 +228,7 @@ export const LoginPage: React.FC = () => {
       <div className="flex items-center justify-center p-8 md:p-12 lg:p-16 bg-paper">
         <div className="w-full max-w-sm">
           <h1 className="font-serif text-3xl font-semibold text-ink mb-6">
-            Sign in
+            {isSignUp ? 'Create account' : 'Sign in'}
           </h1>
 
           {/* Rate limiting amber pause notice */}
@@ -241,6 +253,28 @@ export const LoginPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignUp && (
+              <div>
+                <label
+                  htmlFor="full_name"
+                  className="block text-sm font-medium text-ink mb-1"
+                >
+                  Full name
+                </label>
+                <input
+                  id="full_name"
+                  name="full_name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={255}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full px-3 py-2 bg-paper border border-line rounded text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-teal focus:border-transparent transition-all"
+                />
+              </div>
+            )}
+
             <div>
               <label
                 htmlFor="email"
@@ -272,7 +306,8 @@ export const LoginPage: React.FC = () => {
                 id="password"
                 name="password"
                 type="password"
-                autoComplete="current-password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                minLength={isSignUp ? 8 : undefined}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -306,15 +341,31 @@ export const LoginPage: React.FC = () => {
                       d="M4 12a8 8 0 018-8v8H4z"
                     />
                   </svg>
-                  Signing in...
+                  {isSignUp ? 'Creating account...' : 'Signing in...'}
                 </span>
               ) : isPaused ? (
                 'Sign in (paused)'
+              ) : isSignUp ? (
+                'Create account'
               ) : (
                 'Sign in'
               )}
             </button>
           </form>
+
+          <p className="text-sm text-muted text-center mt-4">
+            {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setError(null);
+              }}
+              className="font-medium text-teal underline cursor-pointer"
+            >
+              {isSignUp ? 'Sign in instead' : 'Create an account'}
+            </button>
+          </p>
 
           {/* Demo accounts section (shown only when DEMO_MODE is true) */}
           {demoAccounts && demoAccounts.enabled && demoAccounts.accounts.length > 0 && (
@@ -361,11 +412,6 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {(!demoAccounts || !demoAccounts.enabled) && (
-            <p className="text-xs text-muted text-center mt-6">
-              Demo accounts work on local installs only
-            </p>
-          )}
         </div>
       </div>
     </div>
