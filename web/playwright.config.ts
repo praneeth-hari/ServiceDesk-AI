@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
     launchOptions: {
       // Lets a machine with a preinstalled Chromium reuse it (leave unset in CI)
       executablePath: process.env.PW_CHROMIUM_PATH || undefined,
