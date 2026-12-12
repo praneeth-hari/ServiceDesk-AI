@@ -41,6 +41,11 @@ COPY docker/ /app/docker/
 COPY --from=web /web/dist /app/web/dist
 ENV WEB_DIST_DIR=/app/web/dist
 
+# Hosted-demo defaults: seed the demo data, and trust the host platform's proxy headers.
+# A real deployment must override both (see docker-compose.prod.yml).
+ENV ALLOW_DEMO_SEED=1 \
+    FORWARDED_ALLOW_IPS="*"
+
 # Create and switch to a non-root system user for security
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin appuser \
     && chown -R appuser:appuser /app \

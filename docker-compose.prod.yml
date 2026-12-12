@@ -41,6 +41,8 @@ services:
     environment:
       APP_ENV: production
       PORT: "8000"
+      # Never create the demo accounts (known passwords) in production
+      ALLOW_DEMO_SEED: "0"
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY (at least 32 random characters)}
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-helpdesk}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-helpdesk_db}
       REDIS_URL: redis://redis:6379/0

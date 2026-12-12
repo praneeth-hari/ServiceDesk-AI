@@ -27,6 +27,9 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       PORT: "8000"
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-1}
+      # Port 8000 is published directly (no proxy), so do not trust forwarded headers from clients
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       SECRET_KEY: ${SECRET_KEY:-change-me}
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-helpdesk}:${MYSQL_PASSWORD:-helpdesk_password}@db:3306/${MYSQL_DATABASE:-helpdesk_db}
     depends_on:
