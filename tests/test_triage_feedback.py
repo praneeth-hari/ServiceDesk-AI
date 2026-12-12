@@ -912,7 +912,8 @@ def test_ai_quality_by_method_counts(
     Seeds 3 knn and 2 llm-rag rows (some reviewed),
     verifies by_method has correct n, reviewed_n, category_agreement_pct for each method.
     """
-    now = datetime(2026, 11, 4, 12, 0, 0, tzinfo=timezone.utc)
+    # The API endpoint windows on the real clock, so the rows must be recent
+    now = datetime.now(timezone.utc)
 
     # 3 knn rows:
     # 1. reviewed, agrees on category
