@@ -46,9 +46,11 @@ describe('ReportsPage', () => {
     },
   ];
 
+  // The daily chart shows the last N days up to today (UTC), so the dates must be recent
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
   const mockDailyVolume = [
-    { date: '2026-11-01', ticket_count: 4 },
-    { date: '2026-11-02', ticket_count: 8 },
+    { date: daysAgo(2), ticket_count: 4 },
+    { date: daysAgo(1), ticket_count: 8 },
   ];
 
   const mockSlaBreachRate = [
@@ -227,7 +229,7 @@ describe('ReportsPage', () => {
     expect(
       screen.getByRole('table', { name: 'Tickets created per day table' })
     ).toBeInTheDocument();
-    expect(screen.getByText('2026-11-02')).toBeInTheDocument();
+    expect(screen.getByText(mockDailyVolume[1].date)).toBeInTheDocument();
   });
 
   it('switching 7 / 30 / 90 days sends the days parameter', async () => {

@@ -1,7 +1,6 @@
 services:
   db:
     image: mysql:8.0
-    container_name: helpdesk-db
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
@@ -9,11 +8,11 @@ services:
       MYSQL_USER: ${MYSQL_USER:-helpdesk}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-helpdesk_password}
     ports:
-      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD:-root_password}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD:-root_password}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -22,12 +21,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: helpdesk-api
     restart: always
     ports:
       - "8000:8000"
     environment:
       APP_ENV: ${APP_ENV:-development}
+      PORT: "8000"
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-1}
+      # Port 8000 is published directly (no proxy), so do not trust forwarded headers from clients
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       SECRET_KEY: ${SECRET_KEY:-change-me}
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-helpdesk}:${MYSQL_PASSWORD:-helpdesk_password}@db:3306/${MYSQL_DATABASE:-helpdesk_db}
     depends_on:
