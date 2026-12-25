@@ -554,7 +554,8 @@ Point your domain's DNS at the server first; Caddy then gets and renews the cert
 | :--- | :--- |
 | `REDIS_URL` | Share rate limits across workers (see Sign-In Rate Limiting) |
 | `WEB_CONCURRENCY` | Number of worker processes (default 2 in the production compose file) |
-| `FORWARDED_ALLOW_IPS` | Proxies whose `X-Forwarded-For` is trusted (default `127.0.0.1`; the production compose file sets `*` because only Caddy can reach the app). The rate limiters use the real client IP this way, and headers from any other source are ignored. |
+| `FORWARDED_ALLOW_IPS` | Proxies whose `X-Forwarded-For` is trusted (the Docker image defaults to `*` for hosted demos; the production compose file also sets `*` because only Caddy can reach the app; `docker-compose.yml` uses `127.0.0.1`). The rate limiters use the real client IP this way. Set it to your proxy's address if clients can reach the app directly. |
+| `ALLOW_DEMO_SEED` | `1` seeds the demo data at container start. The Docker image defaults to `1` for hosted demos; the production compose file sets `0`. **Set `0` on any real deployment**, because the demo passwords are public. |
 | `METRICS_ENABLED`, `METRICS_TOKEN` | Prometheus metrics at `/metrics` (off by default; with a token, scrapers send `Authorization: Bearer <token>`) |
 | `SENTRY_DSN` | Optional error tracking. Install `pip install -r requirements-optional.txt`; no user details or request bodies are sent |
 

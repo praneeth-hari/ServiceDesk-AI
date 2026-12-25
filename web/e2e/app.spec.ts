@@ -1,16 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
-
-type Role = 'requester' | 'agent' | 'admin';
-
-const ROLE_BUTTON: Record<Role, RegExp> = {
-  requester: /requester/i,
-  agent: /agent/i,
-  admin: /admin/i,
-};
+import type { Page } from '@playwright/test';
+import { expect, test, unique, type Role } from './fixtures';
 
 async function demoLogin(page: Page, role: Role) {
   await page.goto('/login');
-  await page.getByRole('button', { name: ROLE_BUTTON[role] }).first().click();
+  // Each demo button is named "Demo sign in as <name> (<role>)"
+  await page.getByRole('button', { name: `(${role})` }).click();
   await page.waitForURL('**/tickets');
 }
 
@@ -68,10 +62,17 @@ test.describe('requester', () => {
 });
 
 test.describe('agent', () => {
-  test('reopens a resolved ticket and sees it in the activity log', async ({ page }) => {
+  test('reopens a resolved ticket and sees it in the activity log', async ({ page, api }) => {
+    // Its own resolved ticket, so no seeded data is changed and a retry starts clean
+    const title = `Reopen ${unique()}`;
+    const ticket = await api.createTicket(title, 'Outlook stopped syncing on this laptop.');
+    await api.setStatus(ticket.id, 'in_progress');
+    await api.setStatus(ticket.id, 'resolved');
+
     await demoLogin(page, 'agent');
-    await page.getByRole('button', { name: 'Table' }).click();
-    await page.locator('table tbody tr', { hasText: 'Resolved' }).first().click();
+    await page.getByRole('button', { name: 'Table view' }).click();
+    await page.getByLabel('Search tickets by title').fill(title);
+    await page.locator('table tbody tr', { hasText: title }).click();
     await page.waitForURL(/\/tickets\/\d+$/);
 
     await page.getByRole('button', { name: 'Reopen' }).click();
@@ -84,10 +85,19 @@ test.describe('admin', () => {
     const problems = watchForErrors(page);
     await demoLogin(page, 'admin');
 
-    for (const path of ['/tickets', '/tickets/new', '/reports', '/ai-quality', '/users', '/holidays']) {
+    const pages = [
+      ['/tickets', 'Tickets'],
+      ['/tickets/new', 'New ticket'],
+      ['/reports', 'Reports'],
+      ['/ai-quality', 'AI quality'],
+      ['/users', 'Users'],
+      ['/holidays', 'Holidays'],
+    ];
+    for (const [path, heading] of pages) {
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
-      await expect(page.getByRole('link', { name: 'Tickets' }).first()).toBeVisible();
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+      // Loading placeholders gone means the page's data has arrived and rendered
+      await expect(page.locator('.animate-pulse')).toHaveCount(0);
     }
     expect(problems).toEqual([]);
   });

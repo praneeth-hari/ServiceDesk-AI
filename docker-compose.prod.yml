@@ -17,7 +17,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -40,6 +40,9 @@ services:
     restart: always
     environment:
       APP_ENV: production
+      PORT: "8000"
+      # Never create the demo accounts (known passwords) in production
+      ALLOW_DEMO_SEED: "0"
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY (at least 32 random characters)}
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-helpdesk}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-helpdesk_db}
       REDIS_URL: redis://redis:6379/0
@@ -68,7 +71,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   mysql_data:

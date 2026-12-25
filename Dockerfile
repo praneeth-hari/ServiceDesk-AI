@@ -41,6 +41,11 @@ COPY docker/ /app/docker/
 COPY --from=web /web/dist /app/web/dist
 ENV WEB_DIST_DIR=/app/web/dist
 
+# Hosted-demo defaults: seed the demo data, and trust the host platform's proxy headers.
+# A real deployment must override both (see docker-compose.prod.yml).
+ENV ALLOW_DEMO_SEED=1 \
+    FORWARDED_ALLOW_IPS="*"
+
 # Create and switch to a non-root system user for security
 RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin appuser \
     && chown -R appuser:appuser /app \
@@ -52,6 +57,6 @@ EXPOSE 7860
 
 # Health check using Python's standard urllib (no curl needed)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import os, urllib.request, sys; port = os.environ.get('PORT', '8000'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{port}/api/v1/health').getcode() == 200 else 1)"
+    CMD python -c "import os, urllib.request, sys; port = os.environ.get('PORT', '7860'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{port}/api/v1/health').getcode() == 200 else 1)"
 
-ENTRYPOINT ["sh","-c","alembic upgrade head && python -m app.scripts.seed_demo --yes && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --proxy-headers --forwarded-allow-ips '*'"]
+ENTRYPOINT ["/app/docker/entrypoint.sh"]
